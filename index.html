@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A Letter Between Us 💭</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Inter:wght@300;400;500&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #faf6f0 0%, #f5ebe0 50%, #e8ddd4 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .app-container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            padding: 40px 30px;
+            box-shadow: 0 20px 60px rgba(139, 115, 85, 0.1), 
+                        0 0 0 1px rgba(255, 255, 255, 0.5) inset;
+            animation: fadeIn 0.8s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .fade-out {
+            animation: fadeOut 0.4s ease-in forwards;
+        }
+        
+        @keyframes fadeOut {
+            from { opacity: 1; transform: translateY(0); }
+            to { opacity: 0; transform: translateY(-10px); }
+        }
+        
+        h1 {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 2rem;
+            color: #5d4e37;
+            margin-bottom: 20px;
+            font-weight: 300;
+            line-height: 1.3;
+        }
+        
+        .subtitle {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.25rem;
+            color: #8b7355;
+            margin-bottom: 30px;
+            font-style: italic;
+            line-height: 1.5;
+        }
+        
+        .welcome-text {
+            font-size: 1.1rem;
+            color: #6b5b4f;
+            line-height: 1.8;
+            margin-bottom: 35px;
+            font-weight: 300;
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #d4a574 0%, #c9956c 100%);
+            color: white;
+            border: none;
+            padding: 16px 40px;
+            font-size: 1rem;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 20px rgba(196, 144, 100, 0.3);
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(196, 144, 100, 0.4);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn-secondary {
+            background: transparent;
+            color: #8b7355;
+            border: 2px solid #d4c4b0;
+            box-shadow: none;
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(212, 165, 116, 0.1);
+            box-shadow: 0 4px 15px rgba(139, 115, 85, 0.1);
+        }
+        
+        .progress-bar {
+            height: 3px;
+            background: #e8ddd4;
+            border-radius: 3px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #d4a574, #c9956c);
+            transition: width 0.5s ease;
+            border-radius: 3px;
+        }
+        
+        .progress-text {
+            font-size: 0.85rem;
+            color: #a09080;
+            margin-bottom: 20px;
+            text-align: center;
+            letter-spacing: 1px;
+        }
+        
+        .question-text {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.5rem;
+            color: #5d4e37;
+            margin-bottom: 30px;
+            line-height: 1.4;
+            font-weight: 400;
+        }
+        
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .option-btn {
+            background: rgba(255, 255, 255, 0.6);
+            border: 1.5px solid #e0d5c8;
+            padding: 16px 24px;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+            font-size: 1rem;
+            color: #6b5b4f;
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .option-btn:hover {
+            background: rgba(212, 165, 116, 0.1);
+            border-color: #d4a574;
+            transform: translateX(5px);
+        }
+        
+        .option-btn.selected {
+            background: linear-gradient(135deg, #d4a574 0%, #c9956c 100%);
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 4px 15px rgba(196, 144, 100, 0.3);
+        }
+        
+        .text-input {
+            width: 100%;
+            min-height: 120px;
+            padding: 20px;
+            border: 1.5px solid #e0d5c8;
+            border-radius: 16px;
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            color: #5d4e37;
+            background: rgba(255, 255, 255, 0.6);
+            resize: vertical;
+            line-height: 1.6;
+            transition: all 0.3s ease;
+        }
+        
+        .text-input:focus {
+            outline: none;
+            border-color: #d4a574;
+            background: rgba(255, 255, 255, 0.9);
+            box-shadow: 0 0 0 4px rgba(212, 165, 116, 0.1);
+        }
+        
+        .text-input::placeholder {
+            color: #a09080;
+        }
+        
+        .word-count {
+            font-size: 0.8rem;
+            color: #a09080;
+            margin-top: 10px;
+            text-align: right;
+        }
+        
+        .word-count.min-met {
+            color: #7a9e7a;
+        }
+        
+        .final-instruction {
+            background: rgba(212, 165, 116, 0.08);
+            border-left: 3px solid #d4a574;
+            padding: 20px;
+            border-radius: 0 12px 12px 0;
+            margin-bottom: 25px;
+            font-size: 0.95rem;
+            color: #6b5b4f;
+            line-height: 1.7;
+        }
+        
+        .final-instruction ul {
+            margin-left: 20px;
+            margin-top: 10px;
+        }
+        
+        .final-instruction li {
+            margin-bottom: 8px;
+        }
+        
+        .completion-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .link-container {
+            background: rgba(255, 255, 255, 0.9);
+            border: 2px dashed #d4a574;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 20px 0;
+            position: relative;
+        }
+        
+        .link-text {
+            font-family: monospace;
+            font-size: 0.85rem;
+            color: #5d4e37;
+            word-break: break-all;
+            line-height: 1.5;
+            max-height: 100px;
+            overflow-y: auto;
+        }
+        
+        .link-box {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .link-box:hover {
+            background: rgba(212, 165, 116, 0.1);
+        }
+        
+        .copy-hint {
+            font-size: 0.8rem;
+            color: #8b7355;
+            margin-top: 12px;
+            font-style: italic;
+            text-align: center;
+        }
+        
+        .password-section {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 1px solid #e0d5c8;
+        }
+        
+        .password-input {
+            width: 100%;
+            padding: 14px 20px;
+            border: 1.5px solid #e0d5c8;
+            border-radius: 12px;
+            font-size: 1rem;
+            margin-bottom: 15px;
+            text-align: center;
+            letter-spacing: 2px;
+        }
+        
+        .error-msg {
+            color: #c97878;
+            font-size: 0.9rem;
+            margin-top: 10px;
+            animation: shake 0.5s;
+            background: rgba(201, 120, 120, 0.1);
+            padding: 10px;
+            border-radius: 8px;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        
+        .response-view {
+            background: rgba(255, 255, 255, 0.6);
+            border-radius: 16px;
+            padding: 25px;
+            margin-top: 20px;
+        }
+        
+        .response-item {
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #e8ddd4;
+        }
+        
+        .response-item:last-child {
+            border-bottom: none;
+        }
+        
+        .response-label {
+            font-size: 0.85rem;
+            color: #a09080;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+        
+        .response-value {
+            font-family: 'Cormorant Garamond', serif;
+            font-size: 1.2rem;
+            color: #5d4e37;
+            line-height: 1.5;
+        }
+        
+        .final-response {
+            background: rgba(212, 165, 116, 0.1);
+            padding: 20px;
+            border-radius: 12px;
+            font-style: italic;
+            white-space: pre-wrap;
+        }
+        
+        .heart {
+            display: inline-block;
+            animation: heartbeat 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            14% { transform: scale(1.1); }
+            28% { transform: scale(1); }
+            42% { transform: scale(1.1); }
+        }
+        
+        .floating-hearts {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: -1;
+        }
+        
+        .floating-heart {
+            position: absolute;
+            font-size: 1.5rem;
+            opacity: 0.3;
+            animation: float 15s infinite ease-in-out;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.3; }
+            90% { opacity: 0.3; }
+            100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+        }
+        
+        .share-instructions {
+            background: rgba(212, 165, 116, 0.1);
+            border-radius: 12px;
+            padding: 15px;
+            margin: 20px 0;
+            font-size: 0.9rem;
+            color: #6b5b4f;
+            line-height: 1.6;
+        }
+        
+        .share-instructions strong {
+            color: #5d4e37;
+        }
+        
+        @media (max-width: 480px) {
+            .card { padding: 30px 20px; }
+            h1 { font-size: 1.75rem; }
+            .question-text { font-size: 1.3rem; }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+        
+        // CHANGE THESE TO YOUR OWN SECRET VALUES
+        const SECRET_KEY = 'Eyinimofeoluwa2024';
+        const VIEW_PASSWORD = 'mofe';
+        
+        const questions = [
+            {
+                id: 1,
+                text: "When you think back to us, what is the first feeling that comes to mind?",
+                type: "choice",
+                options: ["Warmth", "Sadness", "Confusion", "Peace", "Longing"]
+            },
+            {
+                id: 2,
+                text: "Did you ever feel like I truly saw the real you?",
+                type: "choice",
+                options: ["Yes, completely", "Most of the time", "Sometimes", "Rarely", "I don't know"]
+            },
+            {
+                id: 3,
+                text: "Was there a moment you wanted to say something to me but didn't? What held you back?",
+                type: "text",
+                placeholder: "Be honest... silence often speaks loudest..."
+            },
+            {
+                id: 4,
+                text: "Looking back, do you think we ended too soon?",
+                type: "choice",
+                options: ["Yes", "No", "Maybe", "We didn't end, we just paused", "I still don't know"]
+            },
+            {
+                id: 5,
+                text: "What did I do that made you feel most loved?",
+                type: "text",
+                placeholder: "The small things matter most..."
+            },
+            {
+                id: 6,
+                text: "What did I do that hurt you, even if you never said it?",
+                type: "text",
+                placeholder: "This is a safe space..."
+            },
+            {
+                id: 7,
+                text: "Do you think about me still?",
+                type: "choice",
+                options: ["Every day", "Often", "Sometimes", "Rarely", "Only when reminded"]
+            },
+            {
+                id: 8,
+                text: "If we could sit together right now, just talking for hours, would you want that?",
+                type: "choice",
+                options: ["More than anything", "Yes, I think so", "I'm not sure", "Maybe, but I'm scared", "No"]
+            },
+            {
+                id: 9,
+                text: "What do you think was the real reason we drifted?",
+                type: "text",
+                placeholder: "Sometimes distance isn't about miles..."
+            },
+            {
+                id: 10,
+                text: "Is there any part of you that believes we deserve another chance?",
+                type: "choice",
+                options: ["Yes, strongly", "A small part", "I wish, but I doubt", "No", "I can't answer that yet"]
+            },
+            {
+                id: 11,
+                text: "What is one thing you never got to tell me?",
+                type: "text",
+                placeholder: "The words left unspoken..."
+            }
+        ];
+        
+        const finalReflection = {
+            title: "Before you go...",
+            instruction: `Take your time with this...
+
+In at least 150 words, tell me honestly:
+
+• How you feel about me now
+• What you liked about me  
+• What you miss (if anything)
+• And what you think our future could or should be`,
+            placeholder: "Let your heart speak here... no filters, no fear..."
+        };
+        
+        // Compress data using pako (deflate)
+        function compressData(data) {
+            const jsonString = JSON.stringify(data);
+            const compressed = pako.deflate(jsonString, { level: 9 });
+            // Convert to base64url safe string
+            return btoa(String.fromCharCode.apply(null, compressed))
+                .replace(/\+/g, '-')
+                .replace(/\//g, '_')
+                .replace(/=+$/, '');
+        }
+        
+        // Decompress data
+        function decompressData(compressed) {
+            try {
+                // Restore base64
+                let base64 = compressed.replace(/-/g, '+').replace(/_/g, '/');
+                // Add padding
+                while (base64.length % 4) base64 += '=';
+                
+                const binary = atob(base64);
+                const bytes = new Uint8Array(binary.length);
+                for (let i = 0; i < binary.length; i++) {
+                    bytes[i] = binary.charCodeAt(i);
+                }
+                
+                const decompressed = pako.inflate(bytes, { to: 'string' });
+                return JSON.parse(decompressed);
+            } catch (e) {
+                console.error('Decompression error:', e);
+                return null;
+            }
+        }
+        
+        // Encrypt with compression
+        function encryptData(data) {
+            const compressed = compressData(data);
+            const encrypted = CryptoJS.AES.encrypt(compressed, SECRET_KEY).toString();
+            // Make URL safe
+            return encrypted.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+        
+        // Decrypt with decompression
+        function decryptData(encrypted) {
+            try {
+                // Restore from URL safe
+                let base64 = encrypted.replace(/-/g, '+').replace(/_/g, '/');
+                while (base64.length % 4) base64 += '=';
+                
+                const bytes = CryptoJS.AES.decrypt(base64, SECRET_KEY);
+                const decrypted = bytes.toString(CryptoJS.enc.Utf8);
+                
+                if (!decrypted) return null;
+                
+                return decompressData(decrypted);
+            } catch (e) {
+                console.error('Decryption error:', e);
+                return null;
+            }
+        }
+        
+        function generateResponseLink(encryptedData) {
+            const baseUrl = window.location.origin + window.location.pathname;
+            // Use hash instead of query param to avoid server truncation
+            return `${baseUrl}#${encryptedData}`;
+        }
+        
+        function FloatingHearts() {
+            const hearts = Array.from({ length: 6 }, (_, i) => ({
+                id: i,
+                left: Math.random() * 100,
+                delay: Math.random() * 15,
+                duration: 15 + Math.random() * 10
+            }));
+            
+            return (
+                <div className="floating-hearts">
+                    {hearts.map(h => (
+                        <div 
+                            key={h.id} 
+                            className="floating-heart" 
+                            style={{
+                                left: `${h.left}%`,
+                                animationDelay: `${h.delay}s`,
+                                animationDuration: `${h.duration}s`
+                            }}
+                        >
+                            💭
+                        </div>
+                    ))}
+                </div>
+            );
+        }
+        
+        function WelcomeScreen({ onStart }) {
+            return (
+                <div className="card">
+                    <h1>Hi Eyinimofeoluwa <span className="heart">💛</span></h1>
+                    <p className="welcome-text">
+                        I made this for you… not to pressure you,<br/>
+                        just to understand what we never got to say.
+                    </p>
+                    <p className="subtitle">
+                        "Some conversations are too important to remain unfinished"
+                    </p>
+                    <button className="btn" onClick={onStart}>
+                        Start
+                    </button>
+                </div>
+            );
+        }
+        
+        function QuestionScreen({ 
+            question, 
+            questionNumber, 
+            totalQuestions, 
+            answer, 
+            onAnswer, 
+            onNext, 
+            onBack,
+            isFirst,
+            isLast 
+        }) {
+            const [localAnswer, setLocalAnswer] = useState(answer || '');
+            const [isExiting, setIsExiting] = useState(false);
+            
+            const handleNext = () => {
+                if (!localAnswer) return;
+                setIsExiting(true);
+                setTimeout(() => {
+                    onNext(localAnswer);
+                    setIsExiting(false);
+                }, 400);
+            };
+            
+            const handleBack = () => {
+                setIsExiting(true);
+                setTimeout(() => {
+                    onBack();
+                    setIsExiting(false);
+                }, 400);
+            };
+            
+            return (
+                <div className={`card ${isExiting ? 'fade-out' : ''}`}>
+                    <div className="progress-bar">
+                        <div 
+                            className="progress-fill" 
+                            style={{ width: `${(questionNumber / totalQuestions) * 100}%` }}
+                        />
+                    </div>
+                    <div className="progress-text">
+                        Question {questionNumber} of {totalQuestions}
+                    </div>
+                    
+                    <h2 className="question-text">{question.text}</h2>
+                    
+                    {question.type === 'choice' ? (
+                        <div className="options">
+                            {question.options.map((opt, idx) => (
+                                <button
+                                    key={idx}
+                                    className={`option-btn ${localAnswer === opt ? 'selected' : ''}`}
+                                    onClick={() => setLocalAnswer(opt)}
+                                >
+                                    {opt}
+                                </button>
+                            ))}
+                        </div>
+                    ) : (
+                        <textarea
+                            className="text-input"
+                            value={localAnswer}
+                            onChange={(e) => setLocalAnswer(e.target.value)}
+                            placeholder={question.placeholder}
+                            rows={5}
+                        />
+                    )}
+                    
+                    <div style={{ marginTop: '30px', display: 'flex', gap: '15px', justifyContent: 'center' }}>
+                        {!isFirst && (
+                            <button className="btn btn-secondary" onClick={handleBack}>
+                                Back
+                            </button>
+                        )}
+                        <button 
+                            className="btn" 
+                            onClick={handleNext}
+                            disabled={!localAnswer || (question.type === 'text' && localAnswer.length < 3)}
+                        >
+                            {isLast ? 'Continue to Final Reflection' : 'Next'}
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+        
+        function FinalReflectionScreen({ onSubmit, onBack }) {
+            const [text, setText] = useState('');
+            const [isExiting, setIsExiting] = useState(false);
+            const wordCount = text.trim().split(/\s+/).filter(w => w.length > 0).length;
+            const minWords = 150;
+            
+            const handleSubmit = () => {
+                if (wordCount < minWords) return;
+                setIsExiting(true);
+                setTimeout(() => onSubmit(text), 400);
+            };
+            
+            return (
+                <div className={`card ${isExiting ? 'fade-out' : ''}`}>
+                    <div className="progress-bar">
+                        <div className="progress-fill" style={{ width: '100%' }} />
+                    </div>
+                    <div className="progress-text">Final Reflection</div>
+                    
+                    <h2 className="question-text">{finalReflection.title}</h2>
+                    
+                    <div className="final-instruction">
+                        {finalReflection.instruction.split('\n').map((line, i) => (
+                            line.startsWith('•') ? 
+                                <ul key={i}><li>{line.substring(2)}</li></ul> :
+                                <p key={i}>{line}</p>
+                        ))}
+                    </div>
+                    
+                    <textarea
+                        className="text-input"
+                        value={text}
+                        onChange={(e) => setText(e.target.value)}
+                        placeholder={finalReflection.placeholder}
+                        rows={10}
+                    />
+                    
+                    <div className={`word-count ${wordCount >= minWords ? 'min-met' : ''}`}>
+                        {wordCount} / {minWords} words minimum
+                    </div>
+                    
+                    <div style={{ marginTop: '30px', display: 'flex', gap: '15px', justifyContent: 'center' }}>
+                        <button className="btn btn-secondary" onClick={onBack}>
+                            Back
+                        </button>
+                        <button 
+                            className="btn" 
+                            onClick={handleSubmit}
+                            disabled={wordCount < minWords}
+                        >
+                            Submit Your Letter
+                        </button>
+                    </div>
+                </div>
+            );
+        }
+        
+        function CompletionScreen({ answers, finalReflection, onReset }) {
+            const [copied, setCopied] = useState(false);
+            const [link, setLink] = useState('');
+            
+            useEffect(() => {
+                const data = {
+                    answers,
+                    finalReflection,
+                    timestamp: new Date().toISOString(),
+                    for: 'Eyinimofeoluwa'
+                };
+                const encrypted = encryptData(data);
+                const generatedLink = generateResponseLink(encrypted);
+                setLink(generatedLink);
+            }, [answers, finalReflection]);
+            
+            const copyLink = async () => {
+                try {
+                    await navigator.clipboard.writeText(link);
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 2000);
+                } catch (err) {
+                    // Fallback for older browsers
+                    const textArea = document.createElement('textarea');
+                    textArea.value = link;
+                    document.body.appendChild(textArea);
+                    textArea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textArea);
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 2000);
+                }
+            };
+            
+            return (
+                <div className="card" style={{ textAlign: 'center' }}>
+                    <div className="completion-icon">💌</div>
+                    <h1>Thank you for being honest with me <span className="heart">💛</span></h1>
+                    <p className="subtitle">
+                        This meant more than you know.
+                    </p>
+                    
+                    <div className="share-instructions">
+                        <strong>Important:</strong> Tap the link below to copy it, then paste it in your message to me. <br/>
+                        <em style={{ fontSize: '0.85rem' }}>The link contains your encrypted response.</em>
+                    </div>
+                    
+                    <div className="link-container link-box" onClick={copyLink}>
+                        <div className="link-text">{link}</div>
+                    </div>
+                    
+                    <p className="copy-hint">
+                        {copied ? '✓ Copied! Now paste it in your message to me' : 'Tap to copy the link'}
+                    </p>
+                    
+                    <div className="password-section" style={{ textAlign: 'left' }}>
+                        <p style={{ fontSize: '0.9rem', color: '#6b5b4f', marginBottom: '15px' }}>
+                            <strong>To view responses:</strong> Use password <code style={{ background: '#f0e6dc', padding: '2px 8px', borderRadius: '4px' }}>{VIEW_PASSWORD}</code>
+                        </p>
+                    </div>
+                    
+                    <button className="btn btn-secondary" onClick={onReset} style={{ marginTop: '20px' }}>
+                        Create New Response
+                    </button>
+                </div>
+            );
+        }
+        
+        function ViewResponseScreen({ encryptedData, onBack }) {
+            const [password, setPassword] = useState('');
+            const [error, setError] = useState(false);
+            const [data, setData] = useState(null);
+            const [authenticated, setAuthenticated] = useState(false);
+            
+            const handleUnlock = () => {
+                if (password === VIEW_PASSWORD) {
+                    const decrypted = decryptData(encryptedData);
+                    if (decrypted) {
+                        setData(decrypted);
+                        setAuthenticated(true);
+                        setError(false);
+                    } else {
+                        setError(true);
+                        setTimeout(() => setError(false), 3000);
+                    }
+                } else {
+                    setError(true);
+                    setTimeout(() => setError(false), 500);
+                }
+            };
+            
+            if (!authenticated) {
+                return (
+                    <div className="card" style={{ textAlign: 'center' }}>
+                        <div style={{ fontSize: '3rem', marginBottom: '20px' }}>🔒</div>
+                        <h1>Private Response</h1>
+                        <p className="subtitle">This letter is encrypted and private</p>
+                        
+                        <div className="password-section" style={{ border: 'none', marginTop: '20px' }}>
+                            <input
+                                type="password"
+                                className="password-input"
+                                placeholder="Enter password"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                                onKeyPress={(e) => e.key === 'Enter' && handleUnlock()}
+                            />
+                            <button className="btn" onClick={handleUnlock} style={{ width: '100%' }}>
+                                Unlock Letter
+                            </button>
+                            {error && (
+                                <p className="error-msg">
+                                    {password === VIEW_PASSWORD ? 
+                                        'Unable to decrypt. The link may have been truncated. Please ask her to copy the full link again.' : 
+                                        'Incorrect password'}
+                                </p>
+                            )}
+                        </div>
+                        
+                        <button className="btn btn-secondary" onClick={onBack} style={{ marginTop: '20px' }}>
+                            Back to Home
+                        </button>
+                    </div>
+                );
+            }
+            
+            return (
+                <div className="card">
+                    <h1 style={{ textAlign: 'center', marginBottom: '10px' }}>
+                        A Letter from Eyinimofeoluwa <span className="heart">💭</span>
+                    </h1>
+                    <p className="subtitle" style={{ textAlign: 'center', fontSize: '1rem' }}>
+                        Received: {new Date(data.timestamp).toLocaleString()}
+                    </p>
+                    
+                    <div className="response-view">
+                        {data.answers.map((item, idx) => (
+                            <div key={idx} className="response-item">
+                                <div className="response-label">Question {idx + 1}</div>
+                                <div className="response-value">{questions[idx].text}</div>
+                                <div style={{ marginTop: '10px', color: '#8b7355', fontStyle: 'italic' }}>
+                                    "{item.answer}"
+                                </div>
+                            </div>
+                        ))}
+                        
+                        <div className="response-item">
+                            <div className="response-label">Final Reflection</div>
+                            <div className="final-response">{data.finalReflection}</div>
+                        </div>
+                    </div>
+                    
+                    <button className="btn btn-secondary" onClick={onBack} style={{ marginTop: '30px', width: '100%' }}>
+                        Close & Return Home
+                    </button>
+                </div>
+            );
+        }
+        
+        function App() {
+            const [screen, setScreen] = useState('welcome');
+            const [currentQuestion, setCurrentQuestion] = useState(0);
+            const [answers, setAnswers] = useState([]);
+            const [finalReflectionText, setFinalReflectionText] = useState('');
+            const [viewData, setViewData] = useState(null);
+            
+            useEffect(() => {
+                // Check for hash-based data (more reliable than query params)
+                const hash = window.location.hash.slice(1);
+                if (hash) {
+                    setViewData(hash);
+                    setScreen('view');
+                }
+            }, []);
+            
+            const startQuestions = () => {
+                setScreen('question');
+                setCurrentQuestion(0);
+                setAnswers([]);
+            };
+            
+            const handleAnswer = (answer) => {
+                const newAnswers = [...answers];
+                newAnswers[currentQuestion] = { 
+                    questionId: questions[currentQuestion].id, 
+                    answer 
+                };
+                setAnswers(newAnswers);
+            };
+            
+            const handleNext = (answer) => {
+                handleAnswer(answer);
+                if (currentQuestion < questions.length - 1) {
+                    setCurrentQuestion(curr => curr + 1);
+                } else {
+                    setScreen('final');
+                }
+            };
+            
+            const handleBack = () => {
+                if (screen === 'final') {
+                    setScreen('question');
+                } else if (currentQuestion > 0) {
+                    setCurrentQuestion(curr => curr - 1);
+                }
+            };
+            
+            const handleFinalSubmit = (text) => {
+                setFinalReflectionText(text);
+                setScreen('complete');
+            };
+            
+            const resetToHome = () => {
+                window.location.hash = '';
+                setScreen('welcome');
+                setCurrentQuestion(0);
+                setAnswers([]);
+                setFinalReflectionText('');
+                setViewData(null);
+            };
+            
+            return (
+                <div className="app-container">
+                    <FloatingHearts />
+                    
+                    {screen === 'welcome' && (
+                        <WelcomeScreen onStart={startQuestions} />
+                    )}
+                    
+                    {screen === 'question' && (
+                        <QuestionScreen
+                            question={questions[currentQuestion]}
+                            questionNumber={currentQuestion + 1}
+                            totalQuestions={questions.length}
+                            answer={answers[currentQuestion]?.answer}
+                            onAnswer={handleAnswer}
+                            onNext={handleNext}
+                            onBack={handleBack}
+                            isFirst={currentQuestion === 0}
+                            isLast={currentQuestion === questions.length - 1}
+                        />
+                    )}
+                    
+                    {screen === 'final' && (
+                        <FinalReflectionScreen
+                            onSubmit={handleFinalSubmit}
+                            onBack={handleBack}
+                        />
+                    )}
+                    
+                    {screen === 'complete' && (
+                        <CompletionScreen
+                            answers={answers}
+                            finalReflection={finalReflectionText}
+                            onReset={resetToHome}
+                        />
+                    )}
+                    
+                    {screen === 'view' && viewData && (
+                        <ViewResponseScreen
+                            encryptedData={viewData}
+                            onBack={resetToHome}
+                        />
+                    )}
+                </div>
+            );
+        }
+        
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
